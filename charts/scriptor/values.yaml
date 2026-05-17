@@ -1,0 +1,39 @@
+image:
+  repository: ghcr.io/entsp/scriptor
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+service:
+  type: ClusterIP
+  port: 3005
+
+env:
+  RUST_LOG: "scriptor=info"
+  SCRIPTOR__OBSERVABILITY__LOG_LEVEL: "info"
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 512Mi
+
+scratchVolume:
+  enabled: true
+  storageClass: ""
+  size: 5Gi
+
+# Secret references for downstream services. Populate with the keys
+# your platform uses for these.
+secrets:
+  database: scriptor-database
+  nats: scriptor-nats
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70

@@ -1,0 +1,44 @@
+[server]
+host = "0.0.0.0"
+port = 3005
+
+[database]
+url = "postgres://scriptor:scriptor@localhost:5432/scriptor"
+max_connections = 8
+
+[nats]
+url = "nats://localhost:4222"
+events_stream = "SCRIPTOR_EVENTS"
+jobs_stream = "SCRIPTOR_JOBS"
+jobs_consumer = "scriptor-render"
+
+[keto]
+read_url = "http://localhost:4466"
+write_url = "http://localhost:4467"
+namespace = "scriptor"
+
+[pactum]
+base_url = "http://pactum:3004"
+
+[arca]
+base_url = "http://arca:3002"
+subject_id = "scriptor"
+visibility = "authenticated"
+license_slug = ""
+
+[render]
+markdoc_pdf_bin = "/usr/local/bin/markdoc-pdf"
+scratch_dir = "/var/lib/scriptor/scratch"
+adeptus_base_url = "http://adeptus:3000"
+adeptus_subject_id = "scriptor"
+style_dir = "/etc/scriptor/themes"
+default_assets_root = ""
+timeout_seconds = 120
+max_output_bytes = 52428800
+
+[stamp]
+pdf_stamp_bin = "/usr/local/bin/pdf-stamp"
+freshness_url_template = ""
+
+[observability]
+log_level = "info"

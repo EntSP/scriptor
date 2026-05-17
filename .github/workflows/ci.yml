@@ -1,0 +1,72 @@
+# CI for scriptor
+#
+# Service binary (not distributed as a CLI). Runs fmt, clippy and
+# tests on Linux — the deployment target. No multi-OS matrix.
+#
+# sqlx uses compile-time-checked queries. Two ways to satisfy them
+# in CI:
+#   (a) commit `.sqlx/` offline data and set SQLX_OFFLINE=true, OR
+#   (b) spin up a real Postgres and let sqlx connect at compile time.
+#
+# (b) is used here because no `.sqlx/` data is committed yet and it
+# avoids the "regenerate offline data on every schema change" tax.
+# Switch to (a) once the schema stabilises.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: short
+  DATABASE_URL: postgres://scriptor:scriptor@localhost:5432/scriptor
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: scriptor
+          POSTGRES_PASSWORD: scriptor
+          POSTGRES_DB: scriptor
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U scriptor"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Install sqlx-cli
+        run: cargo install sqlx-cli --version ^0.8 --no-default-features --features postgres,rustls
+
+      - name: Run migrations
+        run: sqlx migrate run --source migrations
+
+      - name: Cargo cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: cargo fmt --check
+        run: cargo fmt --all --check
+
+      - name: cargo clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: cargo test
+        run: cargo test --all-targets
